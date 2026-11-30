@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: password-encoder-sandbox
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/password_encoder_db}
+    username: ${DB_USERNAME:password_encoder_user}
+    password: ${DB_PASSWORD:password_encoder_pass}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}

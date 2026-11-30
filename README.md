@@ -1,2 +1,7 @@
 # PasswordEncoder_ex_v1
-Educational Spring Boot sandbox demonstrating BCrypt PasswordEncoder, password hashing, persistence in PostgreSQL, and matches() verification. Not for production use.
+
+Учебный проект Spring Boot для наблюдения за BCrypt `PasswordEncoder`: сохранение хэша в PostgreSQL и проверка через `matches()`.
+
+Инструкция на русском с командами запуска, curl-примерами и SQL-запросом: [`start.txt`](start.txt).
+
+> Учебный пример намеренно открыт и раскрывает пароль/хэш в ответах. Запускайте только локально; не используйте в production.

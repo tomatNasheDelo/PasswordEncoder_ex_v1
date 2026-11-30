@@ -1,0 +1,101 @@
+# PasswordEncoder: учебная песочница
+
+Проект показывает полный цикл: исходный пароль → BCrypt-хэширование → сохранение хэша в PostgreSQL → чтение хэша → `PasswordEncoder.matches()`.
+
+## Требования
+
+- JDK 17+
+- Gradle 8.14+ (или Gradle, совместимый с используемой версией Spring Boot)
+- Docker Engine и Docker Compose
+
+## Запуск PostgreSQL и приложения
+
+Из корня репозитория запустите базу:
+
+```bash
+docker compose up -d
+```
+
+Проверьте, что контейнер готов:
+
+```bash
+docker compose ps
+```
+
+Запустите приложение:
+
+```bash
+gradle bootRun
+```
+
+Flyway автоматически создаст таблицу `users` при старте. Приложение доступно на `http://localhost:8080`. Все endpoint открыты и предназначены только для локального обучения.
+
+## Примеры запросов
+
+### 1. Создать Alice с паролем `secret123`
+
+```bash
+curl -sS -X POST http://localhost:8080/users \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"alice","password":"secret123"}'
+```
+
+Ответ содержит `id`, имя и `passwordHash`. Сохраните `id` из ответа для смены пароля.
+
+### 2. Создать Bob с тем же паролем
+
+```bash
+curl -sS -X POST http://localhost:8080/users \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"bob","password":"secret123"}'
+```
+
+Сравните `passwordHash` Alice и Bob: они должны отличаться, хотя исходный пароль один и тот же.
+
+### 3. Сменить пароль Alice на тот же `secret123`
+
+Подставьте вместо `<ALICE_ID>` числовой `id` из ответа регистрации:
+
+```bash
+curl -sS -X POST 'http://localhost:8080/users/<ALICE_ID>/change-password' \
+  -H 'Content-Type: application/json' \
+  -d '{"newPassword":"secret123"}'
+```
+
+Новый BCrypt-хэш также будет отличаться от предыдущего: при encode генерируется новая соль.
+
+### 4. Проверить пароль
+
+```bash
+curl -sS -X POST http://localhost:8080/users/verify \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"alice","password":"secret123"}'
+```
+
+Поле `matches` будет `true`; для учебной наглядности ответ включает введённый пароль и сохранённый хэш. Неверный пароль вернёт `false`.
+
+### 5. Посмотреть строки в PostgreSQL
+
+```bash
+docker exec -it passwordencoder-postgres psql -U password_encoder_user -d password_encoder_db -c "SELECT id, username, password FROM users;"
+```
+
+## Что происходит под капотом
+
+`encode(rawPassword)` берёт исходный пароль, генерирует случайную соль и вычисляет BCrypt-хэш с настроенной стоимостью 10. BCrypt-кодирует алгоритм, силу, соль и результат в одну строку, поэтому соль не нужно хранить в отдельной колонке. Повторный `encode()` того же пароля обычно возвращает другой хэш именно из-за новой соли. `matches(rawPassword, storedHash)` читает из хэша алгоритм и соль, повторно вычисляет результат и безопасно сравнивает его с сохранённым значением; исходный пароль из хэша не восстанавливается. BCrypt — разумный выбор по умолчанию для паролей, поскольку он намеренно медленный и имеет настраиваемую стоимость, что усложняет массовый перебор. Для новых систем также рассматривают Argon2id и настраивают стоимость по требованиям своей инфраструктуры.
+
+## Важно — только локальная демонстрация
+
+Эти endpoint намеренно возвращают хэш и даже введённый пароль, а защита отключена, чтобы было удобно наблюдать процесс. Не размещайте приложение в публичной сети и не используйте такую схему ответов в реальном продукте. `docker-compose.yml` содержит демонстрационные учётные данные; измените их перед любым использованием вне локальной машины.
+
+Остановить PostgreSQL, сохранив данные в volume:
+
+```bash
+docker compose down
+```
+
+Удалить контейнер и данные PostgreSQL:
+
+```bash
+docker compose down -v
+```

@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: passwordencoder-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: password_encoder_db
+      POSTGRES_USER: password_encoder_user
+      POSTGRES_PASSWORD: password_encoder_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - passwordencoder_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U password_encoder_user -d password_encoder_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  passwordencoder_data:
